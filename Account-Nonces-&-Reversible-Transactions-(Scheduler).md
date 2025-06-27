@@ -1,6 +1,6 @@
-# Overview
+## Overview
 
-The main purpose of the nonce system is to prevent replay attacks- signature signs payload containing nonce so an attacker can't reuse the signature
+The main purpose of the nonce system is to prevent replay attacks- signature signs payload containing nonce so an attacker can't reuse the signature. See here: 
 
 Scheduling a transaction is a signed transaction that increases account nonce 
 
@@ -8,8 +8,6 @@ When the scheduler runs the scheduled extrinsic it's not a signed extrinsic- sin
 
 Below is the exact life-cycle of a scheduled transaction (“task”) and what happens to your account-nonce at each stage.
 
-
-# Account Nonce Behavior When Using `pallet_scheduler` (Substrate / Polkadot)
 
 ## 1. Submitting the *scheduler* Extrinsic
 
