@@ -1,6 +1,4 @@
 
-# Understanding the Account Nonce in Substrate / Polkadot
-
 ## 1 · Why accounts have a nonce
 
 | Goal | How the nonce helps |
