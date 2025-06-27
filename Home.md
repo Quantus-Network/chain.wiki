@@ -1,0 +1,1 @@
+Welcome to the chain wiki! This is the main repository for Quantus Network. It is a fork of the [Substrate solochain](https://github.com/paritytech/polkadot-sdk-solochain-template), with significant deviations from Substrate documented in the [improvement proposals repository](https://github.com/Quantus-Network/improvement-proposals).
