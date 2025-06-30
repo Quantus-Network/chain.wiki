@@ -6,9 +6,9 @@ Quantus Network chain is a fork of the [Substrate solochain](https://github.com/
 
 ### Account Management
 
-*   [Account Nonce in Substrate --Polkadot](<Account/Account-Nonce-in-Substrate%C2%A0--Polkadot>)
-*   [Account Nonces & Reversible Transactions (Scheduler)](<Account/Account-Nonces-&-Reversible-Transactions-(Scheduler)>)
+*   [Account Nonce in Substrate --Polkadot](<Account-Nonce-in-Substrate%C2%A0--Polkadot>)
+*   [Account Nonces & Reversible Transactions (Scheduler)](<Account-Nonces-&-Reversible-Transactions-(Scheduler)>)
 
 ### Governance
 
-*   [Governance Overview](<Governance/main>)
+*   [Governance Overview](<Governance>)
