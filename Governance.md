@@ -1,5 +1,3 @@
-# Governance
-
 ## Introduction
 
 ![Governance Organization](governance.png)
