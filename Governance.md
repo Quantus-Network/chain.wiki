@@ -37,7 +37,7 @@ The following documentation details the technical implementation of this governa
     - Moderate security thresholds
     - Open to all token holders
 
-    [Detailed configuration](Governance/GS-‐-Path-0)
+    [Detailed configuration](GS-‐-Path-0)
     
 2. **Path 1: Community Signaling**
     - For non-binding community sentiment gathering
