@@ -37,42 +37,42 @@ The following documentation details the technical implementation of this governa
     - Moderate security thresholds
     - Open to all token holders
 
-    [Detailed configuration](GS-‐-Path-0/)
+    [Detailed configuration](<Governance/GS-‐-Path-0>)
     
 2. **Path 1: Community Signaling**
     - For non-binding community sentiment gathering
     - Minimal security thresholds
     - Designed for maximum participation
 
-    [Detailed configuration](GS-‐-Path-1/)
+    [Detailed configuration](<Governance/GS-‐-Path-1>)
 
 3. **Path 2: Treasury Small Spender**
     - For small treasury disbursements
     - Lower approval and support thresholds
     - Ideal for community grants and small project funding
 
-    [Detailed configuration](GS-‐-Path-2/)
+    [Detailed configuration](<Governance/GS-‐-Path-2>)
 
 4. **Path 3: Treasury Medium Spender**
     - For medium-sized treasury disbursements
     - Moderate approval and support thresholds
     - Suitable for larger community projects and initiatives
 
-    [Detailed configuration](GS-‐-Path-3/)
+    [Detailed configuration](<Governance/GS-‐-Path-3>)
 
 5. **Path 4: Treasury Big Spender**
     - For large treasury disbursements
     - Higher approval and support thresholds
     - Reserved for significant community initiatives and partnerships
 
-    [Detailed configuration](GS-‐-Path-4/)
+    [Detailed configuration](<Governance/GS-‐-Path-4>)
 
 6. **Path 5: Treasury Treasurer**
     - For significant treasury operations
     - Highest security thresholds
     - Restricted to designated treasury treasurer accounts
 
-    [Detailed configuration](GS-‐-Path-5/)
+    [Detailed configuration](<Governance/GS-‐-Path-5>)
 
 ### Referendum Parameters
 
@@ -198,7 +198,7 @@ The Quantus Treasury is funded through two primary revenue streams:
 
 The detailed implementation and configuration of mining rewards allocation to the Treasury can be found in the `mining-rewards` pallet documentation.
 
-For detailed information about how the Treasury manages fund distribution through vesting schedules and milestone-based grants, please refer to the [Vesting Scenarios in Governance](GS-‐-Tech-Path-0) documentation.
+For detailed information about how the Treasury manages fund distribution through vesting schedules and milestone-based grants, please refer to the [Vesting Scenarios in Governance](<Governance/GS-‐-Vesting-Scenarios>) documentation.
 
 ## Technical Collective Voting Mechanism
 
