@@ -44,21 +44,21 @@ The following documentation details the technical implementation of this governa
     - Minimal security thresholds
     - Designed for maximum participation
 
-    [Detailed configuration](Governance/GS-‐-Path-1)
+    [Detailed configuration](GS-‐-Path-1)
 
 3. **Path 2: Treasury Small Spender**
     - For small treasury disbursements
     - Lower approval and support thresholds
     - Ideal for community grants and small project funding
 
-    [Detailed configuration](Governance/GS-‐-Path-2)
+    [Detailed configuration](GS-‐-Path-2)
 
 4. **Path 3: Treasury Medium Spender**
     - For medium-sized treasury disbursements
     - Moderate approval and support thresholds
     - Suitable for larger community projects and initiatives
 
-    [Detailed configuration](Governance/GS-‐-Path-3)
+    [Detailed configuration](GS-‐-Path-3)
 
 5. **Path 4: Treasury Big Spender**
     - For large treasury disbursements
@@ -72,7 +72,7 @@ The following documentation details the technical implementation of this governa
     - Highest security thresholds
     - Restricted to designated treasury treasurer accounts
 
-    [Detailed configuration](Governance/GS-‐-Path-5)
+    [Detailed configuration](GS-‐-Path-5)
 
 ### Referendum Parameters
 
@@ -198,7 +198,7 @@ The Quantus Treasury is funded through two primary revenue streams:
 
 The detailed implementation and configuration of mining rewards allocation to the Treasury can be found in the `mining-rewards` pallet documentation.
 
-For detailed information about how the Treasury manages fund distribution through vesting schedules and milestone-based grants, please refer to the [Vesting Scenarios in Governance](Governance/GS-‐-Vesting-Scenarios) documentation.
+For detailed information about how the Treasury manages fund distribution through vesting schedules and milestone-based grants, please refer to the [Vesting Scenarios in Governance](GS-‐-Vesting-Scenarios) documentation.
 
 ## Technical Collective Voting Mechanism
 
