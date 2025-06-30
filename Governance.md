@@ -1,6 +1,6 @@
 ## Introduction
 
-![Governance Organization](governance.png)
+![Governance Organization](Governance/governance.png)
 
 Quantus incorporates an on-chain governance system designed to facilitate decentralized decision-making while maintaining technical stability and security. The governance architecture is built on Substrate's pallets, utilizing two separate referendum systems: a Community-driven track system and a specialized Technical Collective.
 
