@@ -20,3 +20,8 @@
 *   [Path 5](GS-‐-Path-5)
 *   [Tech Path 0](GS-‐-Tech-Path-0)
 *   [Vesting Scenarios](GS-‐-Vesting-Scenarios) 
+
+
+### Genesis
+
+*   [Creation and Verification](Genesis_Verification)

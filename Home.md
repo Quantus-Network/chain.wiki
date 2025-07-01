@@ -12,3 +12,7 @@ Quantus Network chain is a fork of the [Substrate solochain](https://github.com/
 ### Governance
 
 *   [Overview](<Governance>)
+
+### Genesis
+
+*   [Creation and Verification](<Genesis_Verification>)
