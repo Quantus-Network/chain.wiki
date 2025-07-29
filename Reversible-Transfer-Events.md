@@ -32,14 +32,14 @@ The following diagram illustrates the complete, ordered flow of events:
 
 ```mermaid
 graph TD;
-    subgraph "Event Flow for a Single Reversible Transfer"
-        direction LR
-        C["1. scheduler.Dispatched<br/>id (== tx_id)"] --> E["2. balances.Transfer<br/>from, to, amount"];
-        E --> D["3. reversible_transfers.TransactionExecuted<br/>tx_id"];
+    subgraph "Initial Scheduling"
+        A["reversible_transfers::TransactionScheduled<br>tx_id, from, to, amount"] --> B{Scheduler};
     end
 
-    subgraph "Initial Scheduling"
-        A["reversible_transfers.TransactionScheduled<br/>tx_id, from, to, amount"] --> B{Scheduler};
+    subgraph "Event Flow for a Single Reversible Transfer"
+        direction LR
+        C["1. scheduler::Dispatched<br>id (equals tx_id)"] --> E["2. balances::Transfer<br>from, to, amount"];
+        E --> D["3. reversible_transfers::TransactionExecuted<br>tx_id"];
     end
 
     B --> C;
