@@ -30,25 +30,4 @@ By relying on this guaranteed order, you can confidently correlate all three eve
 
 The following diagram illustrates the complete, ordered flow of events:
 
-```mermaid
-graph TD;
-    subgraph "Initial Scheduling"
-        A["reversible_transfers::TransactionScheduled<br>tx_id, from, to, amount"] --> B{Scheduler};
-    end
-
-    subgraph "Event Flow for a Single Reversible Transfer"
-        direction LR
-        C["1 scheduler::Dispatched<br>id (equals tx_id)"] --> E["2 balances::Transfer<br>from, to, amount"];
-        E --> D["3 reversible_transfers::TransactionExecuted<br>tx_id"];
-    end
-
-    B --> C;
-
-    classDef reversible fill:#f9f,stroke:#333,stroke-width:2px;
-    classDef scheduler fill:#ccf,stroke:#333,stroke-width:2px;
-    classDef balances fill:#cfc,stroke:#333,stroke-width:2px;
-
-    class A,D reversible;
-    class C scheduler;
-    class E balances;
-``` 
+<img width="463" height="786" alt="image" src="https://github.com/user-attachments/assets/7f1f8976-07f6-486e-98a0-a104d62eab55" />
