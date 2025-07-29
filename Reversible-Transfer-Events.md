@@ -38,8 +38,8 @@ graph TD;
 
     subgraph "Event Flow for a Single Reversible Transfer"
         direction LR
-        C["1. scheduler::Dispatched<br>id (equals tx_id)"] --> E["2. balances::Transfer<br>from, to, amount"];
-        E --> D["3. reversible_transfers::TransactionExecuted<br>tx_id"];
+        C["1 scheduler::Dispatched<br>id (equals tx_id)"] --> E["2 balances::Transfer<br>from, to, amount"];
+        E --> D["3 reversible_transfers::TransactionExecuted<br>tx_id"];
     end
 
     B --> C;
