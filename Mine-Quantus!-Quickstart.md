@@ -1,5 +1,5 @@
 Create a rewards address in our mobile wallet:
-Download iPhone or Android here:
+- Download iPhone or Android here:
 https://linktr.ee/quantusnetwork
 
 Create a directory for our downloads
