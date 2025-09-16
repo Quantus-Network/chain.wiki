@@ -33,8 +33,8 @@ In the main window, run the node
     --chain live_resonance \
     --external-miner-url "http://0.0.0.0:9833" \
     --sync full \
-    --node-key-file \
-    node-key --name MYNAME
+    --node-key-file node-key \
+    --name MYNAME
 ```
 
 It should now be syncing.
