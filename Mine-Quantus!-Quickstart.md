@@ -29,6 +29,12 @@ In a new terminal window, run the external miner process
 ./quantus-miner-macos-aarch64 --num-cores 4
 ```
 
+Generate a node identity for your node:
+
+```bash
+./quantus-node key generate-node-key --file node-key
+```
+
 In the main window, run the node - change MYNAME to your preferred node name
 
 
