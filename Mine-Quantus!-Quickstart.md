@@ -27,7 +27,14 @@ In a new terminal window, run the external miner process
 
 In the main window, run the node
 ```bash
-./quantus-node --max-blocks-per-request 64 --validator --chain live_resonance --external-miner-url "http://0.0.0.0:9833" --sync full --node-key-file node-key --name MYNAME
+./quantus-node \
+    --max-blocks-per-request 64 \
+    --validator \
+    --chain live_resonance \
+    --external-miner-url "http://0.0.0.0:9833" \
+    --sync full \
+    --node-key-file \
+    node-key --name MYNAME
 ```
 
 It should now be syncing.
