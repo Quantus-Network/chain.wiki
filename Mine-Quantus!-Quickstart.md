@@ -20,7 +20,7 @@ Download latest release of miner:
 ```bash
 xattr -d com.apple.quarantine quantus-node
 xattr -d com.apple.quarantine quantus-miner-macos-aarch64
-chmod u+x chmod u+x quantus-miner-macos-aarch64
+chmod u+x quantus-miner-macos-aarch64
 ```
 
 
