@@ -1,0 +1,33 @@
+Create a directory for our downloads
+```bash
+mkdir quantus
+cd quantus
+```
+
+Download latest release of node:
+- [https://github.com/Quantus-Network/chain/releases/latest](https://github.com/Quantus-Network/chain/releases/latest)
+
+Download latest release of miner:
+- [https://github.com/Quantus-Network/quantus-miner/releases/latest](https://github.com/Quantus-Network/quantus-miner/releases/latest)
+
+
+[MacOS] Make binaries executable
+
+```bash
+xattr -d com.apple.quarantine quantus-node
+xattr -d com.apple.quarantine quantus-miner-macos-aarch64
+chmod u+x chmod u+x quantus-miner-macos-aarch64
+```
+
+
+In a new terminal window, run the external miner process
+```bash
+./quantus-miner-macos-aarch64 --num-cores 4
+```
+
+In the main window, run the node
+```bash
+./quantus-node  --max-blocks-per-request   64   --validator   --chain   live_resonance --external-miner-url "http://0.0.0.0:9833" --sync full --node-key-file node-key
+```
+
+It should now be syncing.
