@@ -25,7 +25,9 @@ In a new terminal window, run the external miner process
 ./quantus-miner-macos-aarch64 --num-cores 4
 ```
 
-In the main window, run the node
+In the main window, run the node - change MYNAME to your preferred node name
+
+
 ```bash
 ./quantus-node \
     --max-blocks-per-request 64 \
@@ -38,3 +40,6 @@ In the main window, run the node
 ```
 
 It should now be syncing.
+
+Watch progress here 
+https://telemetry.res.fm/
