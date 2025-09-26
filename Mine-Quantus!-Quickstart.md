@@ -46,7 +46,6 @@ In the main window, run the node - change MYNAME to your preferred node name
     --external-miner-url "http://0.0.0.0:9833" \
     --sync full \
     --node-key-file node-key \
-    --bootnodes /ip4/37.60.245.15/tcp/30333/p2p/QmYM5KSbc5abpfhCGC2NKhqWhGiPcgtmrFyihz4nSKT3SA \
     --rewards-address qznd1YWbgQrviV76psu5n8d24mHSuHtAc9JmJLB42gTELksvQ \
     --name MYNAME
 ```
