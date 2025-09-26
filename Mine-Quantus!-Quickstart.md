@@ -7,7 +7,7 @@ Create a directory for our downloads
 mkdir quantus
 cd quantus
 ```
-test
+
 Download latest release of node:
 - [https://github.com/Quantus-Network/chain/releases/latest](https://github.com/Quantus-Network/chain/releases/latest)
 
