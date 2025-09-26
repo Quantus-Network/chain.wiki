@@ -4,6 +4,9 @@ Quantus Network chain is a fork of the [Substrate solochain](https://github.com/
 
 ## Pages
 
+### Quickstart
+https://github.com/Quantus-Network/chain/wiki/Mine-Quantus!-Quickstart
+
 ### Account Management
 
 *   [Account Nonce in Substrate --Polkadot](<Account-Nonce-in-Substrate%C2%A0--Polkadot>)
