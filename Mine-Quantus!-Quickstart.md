@@ -26,7 +26,7 @@ chmod u+x quantus-miner-macos-aarch64
 
 In a new terminal window, run the external miner process
 ```bash
-./quantus-miner-macos-aarch64 --workers 4
+./quantus-miner-macos-aarch64 --workers 4 --engine cpu-montgomery
 ```
 
 Generate a node identity for your node:
