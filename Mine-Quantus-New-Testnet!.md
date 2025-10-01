@@ -1,3 +1,5 @@
+Mine Quantus New Testnet!
+
 Create a rewards address in our mobile wallet:
 - Download iPhone or Android here:
 https://linktr.ee/quantusnetwork
@@ -12,29 +14,16 @@ Download latest release of node:
 - [https://github.com/Quantus-Network/chain/releases/latest](https://github.com/Quantus-Network/chain/releases/latest)
 - Unzip the file
 
-
-Download latest release of miner:
-- [https://github.com/Quantus-Network/quantus-miner/releases/latest](https://github.com/Quantus-Network/quantus-miner/releases/latest)
-
-
-[MacOS] Make binaries executable
+[MacOS] Make binary executable
 
 ```bash
 xattr -d com.apple.quarantine quantus-node
-xattr -d com.apple.quarantine quantus-miner-macos-aarch64
-chmod u+x quantus-miner-macos-aarch64
 ```
 
 Generate a node identity for your node:
 
 ```bash
 ./quantus-node key generate-node-key --file node-key
-```
-
-In a new terminal window, run the external miner process - choose how many cores you 
-want to assign, in this example 4. 
-```bash
-./quantus-miner-macos-aarch64 --workers 4 --engine cpu-fast
 ```
 
 In the main window, run the node like below
@@ -51,7 +40,6 @@ Install Mobile Wallet here: https://linktr.ee/quantusnetwork
     --max-blocks-per-request 64 \
     --validator \
     --chain schrodinger \
-    --external-miner-url "http://0.0.0.0:9833" \
     --sync full \
     --node-key-file node-key \
     --rewards-address qznd1YWbgQrviV76psu5n8d24mHSuHtAc9JmJLB42gTELksvQ \
