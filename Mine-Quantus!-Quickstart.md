@@ -10,6 +10,8 @@ cd quantus
 
 Download latest release of node:
 - [https://github.com/Quantus-Network/chain/releases/latest](https://github.com/Quantus-Network/chain/releases/latest)
+- Unzip the file
+
 
 Download latest release of miner:
 - [https://github.com/Quantus-Network/quantus-miner/releases/latest](https://github.com/Quantus-Network/quantus-miner/releases/latest)
