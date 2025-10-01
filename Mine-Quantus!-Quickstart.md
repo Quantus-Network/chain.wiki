@@ -25,26 +25,29 @@ xattr -d com.apple.quarantine quantus-miner-macos-aarch64
 chmod u+x quantus-miner-macos-aarch64
 ```
 
-
-In a new terminal window, run the external miner process
-```bash
-./quantus-miner-macos-aarch64 --workers 4 --engine cpu-fast
-```
-
 Generate a node identity for your node:
 
 ```bash
 ./quantus-node key generate-node-key --file node-key
 ```
 
-In the main window, run the node - change MYNAME to your preferred node name
+In a new terminal window, run the external miner process - choose how many cores you 
+want to assign, in this example 4. 
+```bash
+./quantus-miner-macos-aarch64 --workers 4 --engine cpu-fast
+```
 
+In the main window, run the node like below
+- change MYNAME to your preferred node name
+- change rewards-address to your address - you can create a new
+address in the mobile wallet, then you can also track your mining rewards.
+Install Mobile Wallet here: https://linktr.ee/quantusnetwork
 
 ```bash
 ./quantus-node \
     --max-blocks-per-request 64 \
     --validator \
-    --chain live_resonance \
+    --chain schrodinger \
     --external-miner-url "http://0.0.0.0:9833" \
     --sync full \
     --node-key-file node-key \
