@@ -40,6 +40,9 @@ want to assign, in this example 4.
 In the main window, run the node like below
 - change MYNAME to your preferred node name
 - change rewards-address to your address - you can create a new
+- change base-path to desired data directory - needs to be different from previous 
+chains.
+
 address in the mobile wallet, then you can also track your mining rewards.
 Install Mobile Wallet here: https://linktr.ee/quantusnetwork
 
@@ -52,7 +55,8 @@ Install Mobile Wallet here: https://linktr.ee/quantusnetwork
     --sync full \
     --node-key-file node-key \
     --rewards-address qznd1YWbgQrviV76psu5n8d24mHSuHtAc9JmJLB42gTELksvQ \
-    --name MYNAME
+    --name MYNAME \
+    --base-path chain_data_dir
 ```
 
 It should now be syncing.
