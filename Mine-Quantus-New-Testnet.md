@@ -1,39 +1,111 @@
-Mine Quantus New Testnet!
+## System Requirements
 
-Create a rewards address in our mobile wallet:
-- Download iPhone or Android here:
-https://linktr.ee/quantusnetwork
+### Minimum Requirements
+- **CPU**: 2+ cores
+- **RAM**: 4GB
+- **Storage**: 100GB available space
+- **Network**: Stable internet connection
+- **OS**: Linux (Ubuntu 20.04+), macOS (10.15+), or Windows WSL2
 
-Create a directory for our downloads
+### Recommended Requirements
+- **CPU**: 4+ cores (higher core count improves mining performance - coming soon)
+- **RAM**: 8GB+
+- **Storage**: 500GB+ SSD
+- **Network**: Broadband connection (10+ Mbps)
+
+## Introduction:
+This guide will walk you through setting up the necessary software to begin mining on the Quantus network. The node connects you to the Quantus network, and the miner performs the work to help secure it and earn you rewards.
+
+Before you start, make sure you've downloaded the Quantus mobile wallet and created an address. You'll need this address to receive your testnet tokens as you mine them.
+
+- **Mobile Wallet Download**: [https://linktr.ee/quantusnetwork](https://linktr.ee/quantusnetwork)
+
+
+Note: As of October 1, 2025 Quantus was upgraded to Schrödinger Testnet. If you had tokens on the previous testnet, you will be prompted to "migrate" upon updating your mobile app. After migration, your wallet will display "0" token balance. Don't worry, the Quantus team will process your token migration ASAP, and you will get credit for all previously mined testnet tokens. Going forward, make sure to reference your new address as your "rewards-address" when mining. 
+
+## MacOS Guide:
+
+### Setup:
+First, open the **Terminal** app. We'll create a dedicated folder for all the Quantus files.
+
+1. **Create a folder named `quantus`**:
 ```bash
 mkdir quantus
+```
+2. **Move into that new folder**:
+```bash
 cd quantus
 ```
 
-Download latest release of node:
-- [https://github.com/Quantus-Network/chain/releases/latest](https://github.com/Quantus-Network/chain/releases/latest)
-- Unzip the file
+You will run all subsequent commands from inside this `quantus` folder.
 
-[MacOS] Make binary executable
+### Downloads:
+There are two required pieces of software: the **node** and the **miner**.
+
+1. **Download Quantus Node**: Go to the link below and download the latest release file that contains "apple" in the name
+
+    - https://github.com/Quantus-Network/chain/releases/latest
+
+![alt text](images/releasesLatest.png)
+
+Double click to extract the file (now named "**quantus-node**") and make sure it is in the quantus folder we made earlier.
+
+2. **Download Quantus Miner**: Download the miner software from the below link. Select the one with MacOS in the name if on Mac. 
+
+    - https://github.com/Quantus-Network/quantus-miner/releases/tag/v0.2.1
+
+![alt text](images/minerReleases.png)
+
+Drag the “**quantus-miner-macos-aarch64**” file you downloaded into the “quantus” directory we created above.
+
+Now, both the extracted "quantus-node" file and the “quantus-miner-macos-aarch64” should be in your quantus folder.
+
+You can check the two files are in the correct directory by navigating to the folder within your terminal (which we did during setup) and using the below command.
+
+```bash
+ls
+```
+
+If done correctly it should list out the files "quantus-node" and “quantus-miner-macos-aarch64”.
+
+### Running Node and Miner:
+
+
+##### Modifying file permissions:
+The below commands will make the files we downloaded/extracted executable. Copy paste the below commands into your terminal window while in the quantus directory and hit enter:
 
 ```bash
 xattr -d com.apple.quarantine quantus-node
+chmod u+x quantus-node
+xattr -d com.apple.quarantine quantus-miner-macos-aarch64
+chmod u+x quantus-miner-macos-aarch64
+```
+##### Running the Miner:
+Now **open a new terminal window** (cmd + T) and run the miner process by typing the below command and hitting enter:
+
+```bash
+./quantus-miner-macos-aarch64 --workers 4 --engine cpu-montgomery
 ```
 
-Generate a node identity for your node:
+You can replace the number "4" with the amount of CPU cores you want to dedicate to this process.
+
+![alt text](images/minerStart.png)
+
+We will leave the terminal window running the miner open in the background.
+
+##### Generating Node Identity:
+Now go to the terminal window that isn't running the miner. 
+
+Generate a node identity for your node by running the below command, which will create a new file in the same directory titled “node-key”:
 
 ```bash
 ./quantus-node key generate-node-key --file node-key
 ```
 
-In the main window, run the node like below
-- change MYNAME to your preferred node name
-- change rewards-address to your address - you can create a new
-- change base-path to desired data directory - needs to be different from previous 
-chains.
-
-address in the mobile wallet, then you can also track your mining rewards.
-Install Mobile Wallet here: https://linktr.ee/quantusnetwork
+##### Running the Node:
+In your terminal, run the below command and change the following variables:
+* MYNAME -> Your name (this will be publicly viewable)
+* rewards-address -> Your address
 
 ```bash
 ./quantus-node \
@@ -47,7 +119,9 @@ Install Mobile Wallet here: https://linktr.ee/quantusnetwork
     --base-path chain_data_dir
 ```
 
-It should now be syncing.
+You should now be syncing, once up-to-date, you will be mining.
+## Monitoring 
+If this is your first time running a Quantus node it will take some time to sync to the most current block.
 
-Watch progress here 
-https://telemetry.res.fm/
+Watch progress here [https://telemetry.res.fm/](https://telemetry.res.fm/)
+
