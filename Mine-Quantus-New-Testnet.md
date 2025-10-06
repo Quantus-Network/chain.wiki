@@ -23,10 +23,10 @@ Before you start, make sure you've downloaded the Quantus mobile wallet and crea
 
 Note: As of October 1, 2025 Quantus was upgraded to Schrödinger Testnet. If you had tokens on the previous testnet, you will be prompted to "migrate" upon updating your mobile app. After migration, your wallet will display "0" token balance. Don't worry, the Quantus team will process your token migration ASAP, and you will get credit for all previously mined testnet tokens. Going forward, make sure to reference your new address as your "rewards-address" when mining. 
 
-## MacOS Guide:
+## Guide:
 
 ### Setup:
-First, open the **Terminal** app. We'll create a dedicated folder for all the Quantus files.
+First, open the **Terminal** (or equivalent) app. We'll create a dedicated folder for all the Quantus files.
 
 1. **Create a folder named `quantus`**:
 ```bash
@@ -42,7 +42,7 @@ You will run all subsequent commands from inside this `quantus` folder.
 ### Downloads:
 There are two required pieces of software: the **node** and the **miner**.
 
-1. **Download Quantus Node**: Go to the link below and download the latest release file that contains "apple" in the name
+1. **Download Quantus Node**: Go to the link below and download the latest release file that matches your operating system (e.g. select the one with "apple" in the name if on mac).
 
     - https://github.com/Quantus-Network/chain/releases/latest
 
@@ -50,13 +50,13 @@ There are two required pieces of software: the **node** and the **miner**.
 
 Double click to extract the file (now named "**quantus-node**") and make sure it is in the quantus folder we made earlier.
 
-2. **Download Quantus Miner**: Download the miner software from the below link. Select the one with MacOS in the name if on Mac. 
+2. **Download Quantus Miner**: Download the miner software that matches your OS from the below link. 
 
     - https://github.com/Quantus-Network/quantus-miner/releases/tag/v0.2.1
 
 ![alt text](images/minerReleases.png)
 
-Drag the “**quantus-miner-macos-aarch64**” file you downloaded into the “quantus” directory we created above.
+Drag the miner file you downloaded (e.g. “**quantus-miner-macos-aarch64**”) into the “quantus” directory we created above.
 
 Now, both the extracted "quantus-node" file and the “quantus-miner-macos-aarch64” should be in your quantus folder.
 
@@ -81,7 +81,7 @@ xattr -d com.apple.quarantine quantus-miner-macos-aarch64
 chmod u+x quantus-miner-macos-aarch64
 ```
 ##### Running the Miner:
-Now **open a new terminal window** (cmd + T) and run the miner process by typing the below command and hitting enter:
+Now **open a new terminal window** (cmd + T on MacOS) and run the miner process by typing the below command and hitting enter:
 
 ```bash
 ./quantus-miner-macos-aarch64 --workers 4 --engine cpu-montgomery
