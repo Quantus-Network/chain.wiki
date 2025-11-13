@@ -71,7 +71,7 @@ If done correctly it should list out the files "quantus-node" and “quantus-min
 ### Running Node and Miner:
 
 
-##### Modifying file permissions:
+##### [MacOS Only] Modifying file permissions:
 The below commands will make the files we downloaded/extracted executable. Copy paste the below commands into your terminal window while in the quantus directory and hit enter:
 
 ```bash
@@ -84,7 +84,7 @@ chmod u+x quantus-miner-macos-aarch64
 Now **open a new terminal window** (cmd + T on MacOS) and run the miner process by typing the below command and hitting enter:
 
 ```bash
-./quantus-miner-macos-aarch64 --workers 4 --engine cpu-montgomery
+./quantus-miner-macos-aarch64 --workers 4
 ```
 
 You can replace the number "4" with the amount of CPU cores you want to dedicate to this process.
@@ -111,10 +111,10 @@ In your terminal, run the below command and change the following variables:
 ./quantus-node \
     --max-blocks-per-request 64 \
     --validator \
-    --chain schrodinger \
+    --chain dirac \
     --sync full \
     --node-key-file node-key \
-    --rewards-address qznd1YWbgQrviV76psu5n8d24mHSuHtAc9JmJLB42gTELksvQ \
+    --rewards-address <YOUR REWARDS ADDRESS> \
     --name MYNAME \
     --base-path chain_data_dir
 ```
