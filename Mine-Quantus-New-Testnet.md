@@ -52,7 +52,7 @@ Double click to extract the file (now named "**quantus-node**") and make sure it
 
 2. **Download Quantus Miner**: Download the miner software that matches your OS from the below link. 
 
-    - https://github.com/Quantus-Network/quantus-miner/releases/tag/v0.2.1
+    - https://github.com/Quantus-Network/quantus-miner/releases/latest
 
 ![alt text](images/minerReleases.png)
 
