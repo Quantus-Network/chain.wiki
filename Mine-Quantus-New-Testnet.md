@@ -123,5 +123,5 @@ You should now be syncing, once up-to-date, you will be mining.
 ## Monitoring 
 If this is your first time running a Quantus node it will take some time to sync to the most current block.
 
-Watch progress here [https://telemetry.res.fm/](https://telemetry.res.fm/)
+Watch progress here [https://telemetry.quantus.cat/](https://telemetry.quantus.cat/)
 
