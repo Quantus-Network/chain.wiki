@@ -21,7 +21,7 @@ Before you start, make sure you've downloaded the Quantus mobile wallet and crea
 - **Mobile Wallet Download**: [https://linktr.ee/quantusnetwork](https://linktr.ee/quantusnetwork)
 
 
-Note: As of October 1, 2025 Quantus was upgraded to Schrödinger Testnet. If you had tokens on the previous testnet, you will be prompted to "migrate" upon updating your mobile app. After migration, your wallet will display "0" token balance. Don't worry, the Quantus team will process your token migration ASAP, and you will get credit for all previously mined testnet tokens. Going forward, make sure to reference your new address as your "rewards-address" when mining. 
+Note: If Quantus testnet was upgraded since the last time you used the app, you may be prompted to migrate your wallet. After migration, your wallet will display "0" token balance. Don't worry, you will get credit for all previously mined testnet tokens. Going forward, make sure to reference your new address as your "rewards-address" when mining. 
 
 ## Guide:
 
