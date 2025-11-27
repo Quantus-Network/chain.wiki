@@ -16,6 +16,8 @@
 ## Introduction:
 This guide will walk you through setting up the necessary software to begin mining on the Quantus network. The node connects you to the Quantus network, and the miner performs the work to help secure it and earn you rewards.
 
+View the video walkthrough of this guide [here](https://www.loom.com/share/f39d2cbaf0e646048ac6c81d415d389e).
+
 Before you start, make sure you've downloaded the Quantus mobile wallet and created an address. You'll need this address to receive your testnet tokens as you mine them.
 
 - **Mobile Wallet Download**: [https://linktr.ee/quantusnetwork](https://linktr.ee/quantusnetwork)
