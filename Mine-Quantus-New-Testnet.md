@@ -114,6 +114,7 @@ In your terminal, run the below command and change the following variables:
     --chain dirac \
     --sync full \
     --node-key-file node-key \
+    --external-miner-url http://localhost:9833 \
     --rewards-address <YOUR REWARDS ADDRESS> \
     --name MYNAME \
     --base-path chain_data_dir
