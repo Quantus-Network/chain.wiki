@@ -90,8 +90,11 @@ Now **open a new terminal window** (cmd + T on MacOS) and run the miner process 
 ```
 
 You can replace the number "4" with the amount of CPU cores you want to dedicate to this process.
+
 **--cpu-workers N** specifies the number of worker threads, putting one on each CPU core you would like to use is most efficient. 
+
 **--gpu-devices N** specifies the number of graphics cards to use - it can be from 0 (do not use GPU) to the number of GPUs installed in the system. 
+
 
 ![alt text](images/minerStart.png)
 
