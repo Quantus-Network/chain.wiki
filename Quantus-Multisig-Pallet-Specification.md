@@ -12,7 +12,7 @@
 ## Data structures
 
 - List of multisigs (signers, threshold, global nonce)
-- List of proposals (transaction, expiry, number of approvals)
+- List of proposals (proposer, transaction, expiry, number of approvals)
 
 ## Signing methods
 
@@ -26,6 +26,7 @@
 - **Who can propose:** Any signer
 - **Who can approve:** Any signer (each weight 1, each can only approve once)
 - **Who can execute:** Any signer, or anyone at all - execution tx fees must be paid by who executes.
+- **Who can cancel:** Only the proposer.
 
 ## Can a multisig be deleted?
 
