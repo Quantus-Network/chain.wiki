@@ -1,44 +1,608 @@
 # Quantus Multisig Pallet
 
-## Main Features
+## Overview
 
-- A list of signers
-- A threshold
-- A global nonce (id)
-- An expiry
-- A bond to be posted until the data is deleted (deposit)
-- An address this msig controls - the address is a hash of all the signers addresses + a global nonce. Or maybe just the hash of the global id?
+The Quantus Multisig pallet provides secure multi-signature wallet functionality with built-in economic incentives, spam prevention, and storage management. Unlike stateless approaches (e.g., Parity Substrate multisig), this implementation stores full transaction data on-chain for transparency while enforcing cleanup through economic mechanisms.
 
-## Data structures
+---
 
-- List of multisigs (signers, threshold, global nonce)
-- List of proposals (proposer, transaction, expiry, number of approvals)
+## Core Requirements
 
-## Signing methods
+### 1. Multisig Account Management
+- **Deterministic Address Generation**: Addresses must be derivable from signers + nonce
+- **Immutable Configuration**: Signers and threshold cannot be changed post-creation
+- **Unique Identification**: Multiple multisigs with identical signers must have unique addresses
+- **Creator Tracking**: Original creator tracked for deposit recovery
 
-- **Propose** - propose any transaction. The transaction parameter works the same as the one in the scheduler pallet - we provide an extrinsic (encoded). The transaction is stored on chain until the msig is deleted. A fee for the stored data must be paid.
-- **Approve** - any one of the signers can approve a transaction
-- **Execute** - anyone can call execute as long as the threshold number of signers have approved
-- **Cancel** - proposer can cancel (accident). Storage fee returned.
+### 2. Proposal Lifecycle
+- **Full Call Storage**: Complete call data stored on-chain (transparency requirement)
+- **Expiry Enforcement**: All proposals must have bounded lifetime
+- **Auto-Execution**: Proposals execute automatically when threshold reached (UX requirement)
+- **Status Tracking**: Clear lifecycle: Active → Executed/Cancelled → Removed
+- **Unique Proposal Hashing**: Identical calls must be distinguishable
 
-## Permissions
+### 3. Economic Security Model
 
-- **Who can propose:** Any signer
-- **Who can approve:** Any signer (each weight 1, each can only approve once)
-- **Who can execute:** Any signer, or anyone at all - execution tx fees must be paid by who executes.
-- **Who can cancel:** Only the proposer.
+#### **Non-refundable Fees (Sent to Treasury)**
+Purpose: Spam prevention and protocol revenue
 
-## Can a multisig be deleted?
+| Fee | Purpose | Charged On | Destination |
+|-----|---------|------------|-------------|
+| **MultisigFee** | Barrier to entry, spam prevention | Multisig creation | Treasury |
+| **ProposalFee** | Spam prevention, dynamic pricing | Proposal creation | Treasury |
 
-- A multisig could in theory vote for its own destruction? But then the account would be lost forever. Not sure this makes sense but if deletion is possible would need to be a proposal on the msig itself.
+**Design Requirements:**
 
-## High security
+**MultisigFee:**
+- **Purpose:** Creates economic barrier to prevent multisig spam
+- **Trade-offs:** 
+  - Higher → Better spam protection, lower adoption
+  - Lower → More accessible, higher spam risk
+- **Considerations:** Should be proportional to typical multisig account value and usage frequency
 
-If signers are high security, we could whitelist all msig actions, or in the future allow any scheduled transaction.
-Note: We can inspect scheduled tx, so we can check what transaction is being scheduled.
+**ProposalFee with Dynamic Pricing:**
+- **Purpose:** Base fee for spam prevention, scaled by complexity
+- **Formula:** `FinalFee = BaseFee × (1 + SignerCount × StepFactor)`
+- **Rationale:** Larger multisigs consume more resources (storage, computation, block space)
+- **Trade-offs:**
+  - Linear scaling → Fair resource pricing
+  - Flat fee → Simpler, but doesn't account for complexity
+- **Considerations:** Step factor determines how aggressively fees scale with multisig size
 
-If the msig account is made high security with a guardian, the guardian should also be a msig, although we can't enforce this.
+**Why Treasury (not burn)?**
+- Provides sustainable protocol revenue
+- Funds available for governance spending
+- Spam attacks directly fund protocol development
+- Better alignment with long-term sustainability
 
-We could create a user interface that exposes specific business cases and makes them one button.
+#### **Refundable Deposits (Locked)**
+Purpose: Storage rent and cleanup incentives
 
-Like make a less secure msig, guarded by a more secure (more members) msig - One Button.
+| Deposit | Purpose | Returned When |
+|---------|---------|---------------|
+| **MultisigDeposit** | Storage rent, prevents multisig spam | Multisig dissolved |
+| **ProposalDeposit** | Storage rent, cleanup incentive | Proposal removed |
+
+**Design Requirements:**
+
+**MultisigDeposit:**
+- **Purpose:** Compensates for persistent storage, incentivizes cleanup
+- **Lock Duration:** Until multisig dissolved (requires: no proposals, zero balance)
+- **Trade-offs:**
+  - Higher → Better storage protection, higher barrier to entry
+  - Lower → More accessible, less cleanup incentive
+- **Considerations:** Should reflect cost of storage over expected multisig lifetime
+
+**ProposalDeposit:**
+- **Purpose:** Compensates for temporary storage, enforces manual cleanup
+- **Lock Duration:** Until proposal manually removed (executed/cancelled/expired + cleanup)
+- **Why not auto-return?** Grace period enables:
+  - On-chain queryability for explorers
+  - Indexer processing time
+  - Audit trail availability
+- **Trade-offs:**
+  - Auto-return (like Parity) → Better UX, no queryability, no cleanup incentive
+  - Manual cleanup (Quantus) → Locked capital incentivizes cleanup, enables grace period
+- **Considerations:** Opportunity cost of locked capital drives active storage management
+
+---
+
+## Protocol Economics
+
+### **Revenue Model**
+
+**1. Multisig Creation Revenue**
+- **Source:** MultisigFee × creation rate
+- **Sustainability:** One-time fee per multisig provides baseline revenue
+- **Considerations:** 
+  - Fee should not discourage legitimate use
+  - Higher adoption → more revenue
+  - Balance between accessibility and protocol sustainability
+
+**2. Proposal Fee Revenue**
+- **Source:** ProposalFee × proposal rate
+- **Scaling:** Dynamic pricing increases revenue from complex multisigs
+- **Sustainability:** Recurring revenue from active multisig usage
+- **Considerations:**
+  - Primary revenue stream (proposals >> multisig creation)
+  - Fee level affects multisig usage patterns
+  - Higher fees → fewer but more valuable proposals
+
+**3. Spam Attack Monetization**
+- **Mechanism:** Attackers pay fees with no refund
+- **Effect:** DOS attacks directly fund protocol
+- **Economic Deterrent:** Attack cost must exceed attack benefit
+- **Calculation:** `Attack Cost = Fee × Spam Count` (all → Treasury)
+- **Design Goal:** Make spam economically irrational while monetizing attempts
+
+### **Cost Mitigation**
+
+**Storage Cost Analysis:**
+- **Multisig Data:** O(MaxSigners) - scales with signer count
+- **Proposal Data:** O(MaxCallSize) - scales with call complexity
+- **Total Storage:** O(Multisigs × MaxTotalProposalsInStorage × MaxCallSize)
+- **Risk:** Unbounded growth without limits
+
+**Mitigation Strategies:**
+
+**1. Hard Limits (Per-Multisig Caps)**
+- **MaxActiveProposals:** Prevents flooding of active proposals
+  - Trade-off: Lower → better spam protection, may limit legitimate use
+  - Consideration: Should exceed typical concurrent proposal count
+- **MaxTotalProposalsInStorage:** Caps total storage per multisig
+  - Includes: Active + Executed + Cancelled
+  - Forces: Periodic cleanup to continue operation
+  - Trade-off: Higher → more flexible, more storage risk
+- **MaxSigners:** Limits multisig complexity and storage footprint
+  - Consideration: Balance between security needs and resource costs
+- **MaxCallSize:** Caps individual proposal storage
+  - Trade-off: Larger → more flexibility, more storage per proposal
+
+**2. Economic Cleanup Incentive**
+- **Mechanism:** Deposit locked until manual cleanup
+- **Incentive:** Opportunity cost of locked capital
+- **Accessibility:** Anyone can clean expired (deposit → original proposer)
+- **Effect:** Users actively manage storage to recover capital
+- **Alternative (rejected):** Auto-cleanup loses queryability and grace period
+
+**3. Time-Bounded Locks**
+- **MaxExpiryDuration:** Maximum proposal lifetime
+- **Purpose:** Prevents infinite-duration deposit locks
+- **Effect:** Forces regular storage turnover
+- **Trade-off:** Shorter → faster turnover, may not suit all use cases
+- **Consideration:** Should exceed typical decision-making timeframe
+
+---
+
+## Security Requirements
+
+### **1. Reentrancy Protection**
+
+**Requirement:** Calls dispatched by multisig must not allow reentrancy attacks
+
+**Implementation Pattern: CEI (Checks-Effects-Interactions)**
+
+```rust
+fn do_execute() {
+    // CHECKS: Validate call
+    let call = decode_call()?;
+    
+    // EFFECTS: Update storage BEFORE external interaction
+    proposal.status = Executed;
+    Proposals::insert(...);
+    Multisigs::mutate(...);
+    
+    // INTERACTIONS: Now dispatch (even if reentrancy, already marked Executed)
+    call.dispatch(...);
+}
+```
+
+**Protection Against:**
+- Reentrancy attacks via malicious calls
+- Double-execution exploits
+- State inconsistencies during external calls
+
+### **2. Spam Prevention**
+
+**Requirement:** Multi-layered defense against proposal spam
+
+| Layer | Mechanism | Protection |
+|-------|-----------|------------|
+| **Economic** | Non-refundable treasury fees | Makes spam expensive |
+| **Rate Limiting** | MaxActiveProposals cap | Prevents flooding per multisig |
+| **Storage Caps** | MaxTotalProposalsInStorage limit | Caps total storage per multisig |
+| **Time Limits** | MaxExpiryDuration bound | Prevents infinite locks |
+| **Dynamic Pricing** | SignerStepFactor scaling | Higher fees for complex multisigs |
+
+**Attack Scenarios:**
+
+**1. DOS Attack (Flood Active Proposals)**
+- **Method:** Attacker creates maximum active proposals to block legitimate users
+- **Cost:** `ProposalFee × MaxActiveProposals` → Treasury
+- **Defense Layers:**
+  - Economic: High aggregate cost
+  - Rate Limit: MaxActiveProposals cap
+  - Time-bound: Proposals expire, freeing slots
+- **Result:** Attack blocked + protocol gains revenue
+- **Design Requirement:** `Attack Cost >> Attack Benefit`
+
+**2. Storage Bloat Attack (Bypass Active Limit)**
+- **Method:** Create proposals, execute immediately, repeat to fill total storage
+- **Cost:** `ProposalFee × MaxTotalProposalsInStorage` → Treasury
+- **Defense Layers:**
+  - Economic: Very high aggregate cost (2× active limit)
+  - Hard Cap: MaxTotalProposalsInStorage enforced
+  - Cleanup Required: Attacker must cleanup to continue
+- **Result:** Attack blocked at higher cost threshold
+- **Design Consideration:** Total limit should be 2× active limit minimum
+
+**3. Infinite Lock Attack**
+- **Method:** Set expiry far in future to lock deposits indefinitely
+- **Defense:** MaxExpiryDuration validation rejects far-future expiry
+- **Effect:** Deposits cannot be locked beyond reasonable timeframe
+- **Design Requirement:** MaxExpiryDuration should exceed legitimate use cases
+
+### **3. Access Control Requirements**
+
+**Permission Matrix:**
+
+| Action | Authorized Actors | Verification Method |
+|--------|------------------|---------------------|
+| **create_multisig** | Anyone (pays fees) | N/A |
+| **propose** | Signers only | `signers.contains(caller)` |
+| **approve** | Signers only | `signers.contains(caller)` |
+| **cancel** | Proposer only | `proposer == caller` |
+| **remove_expired** | Anyone | Proposal expired/executed/cancelled |
+| **claim_deposits** | Proposer only | `proposer == caller` (batch) |
+| **dissolve_multisig** | Creator OR any signer | `is_creator OR is_signer` |
+
+**Security Properties:**
+- Only signers can initiate/approve proposals
+- Only proposer can cancel their own proposal
+- Anyone can cleanup (prevents deposit hostage situations)
+- Execute is automatic (no privilege escalation via timing)
+
+### **4. Data Integrity Requirements**
+
+**Immutability Guarantees:**
+- Signers list: Immutable after creation
+- Threshold: Immutable after creation
+- Proposal call data: Immutable after creation
+- Approvals: Append-only (never removed)
+
+**Uniqueness Guarantees:**
+- Global nonce ensures unique multisig addresses
+- Proposal nonce ensures unique proposal hashes
+- Sorted signers ensure deterministic address generation
+
+### **5. Transparency Requirements**
+
+**Full Call Visibility:**
+- Complete call data stored on-chain (not just hash)
+- Anyone can inspect pending proposals
+- Indexers can track complete history
+- Eliminates "blind signing" risk
+
+**Event Emission Requirements:**
+- Complete proposal data in execution events
+- All approvers listed in events
+- Execution results tracked on-chain
+- Optimized for off-chain indexers (SubSquid)
+
+---
+
+## Data Structures
+
+### **MultisigData Requirements**
+```rust
+struct MultisigData {
+    signers: BoundedVec<AccountId>,           // Sorted, immutable
+    threshold: u32,                            // Immutable, 1 ≤ threshold ≤ signers.len()
+    nonce: u64,                                // Unique ID for address derivation
+    proposal_nonce: u32,                       // Counter for unique proposal hashes
+    creator: AccountId,                        // Deposit recipient
+    deposit: Balance,                          // Locked MultisigDeposit amount
+    last_activity: BlockNumber,                // For activity tracking
+    active_proposals: u32,                     // For MaxActiveProposals enforcement
+}
+```
+
+### **ProposalData Requirements**
+```rust
+struct ProposalData {
+    proposer: AccountId,                       // Deposit recipient
+    call: BoundedVec<u8>,                      // Full encoded call (transparent)
+    expiry: BlockNumber,                       // current_block < expiry ≤ current_block + MaxExpiryDuration
+    approvals: BoundedVec<AccountId>,          // Sorted, append-only
+    deposit: Balance,                          // Locked ProposalDeposit amount
+    status: ProposalStatus,                    // Active/Executed/Cancelled
+}
+
+enum ProposalStatus {
+    Active,      // Awaiting approvals
+    Executed,    // Threshold reached, call dispatched
+    Cancelled,   // Proposer cancelled
+}
+```
+
+---
+
+## API Requirements
+
+### **1. create_multisig(signers, threshold)**
+
+**Purpose:** Create deterministic multisig account
+
+**Pre-conditions:**
+- `threshold > 0`
+- `1 ≤ signers.len() ≤ MaxSigners`
+- `threshold ≤ signers.len()`
+- No duplicate signers
+- Caller balance ≥ MultisigFee + MultisigDeposit
+
+**Post-conditions:**
+- Multisig stored at deterministic address
+- MultisigFee → Treasury
+- MultisigDeposit reserved from creator
+- Global nonce incremented
+
+**Costs:**
+- **MultisigFee:** Non-refundable, sent to treasury (spam prevention)
+- **MultisigDeposit:** Refundable, locked until dissolution (storage rent)
+
+### **2. propose(multisig_address, call, expiry)**
+
+**Purpose:** Create proposal for multisig execution
+
+**Pre-conditions:**
+- Caller is signer of multisig
+- `active_proposals < MaxActiveProposals`
+- `total_proposals < MaxTotalProposalsInStorage`
+- `call.len() ≤ MaxCallSize`
+- `current_block < expiry ≤ current_block + MaxExpiryDuration`
+- Caller balance ≥ ProposalFee(signers.len()) + ProposalDeposit
+
+**Post-conditions:**
+- Proposal created with status = Active
+- Proposer auto-added as first approver
+- ProposalFee(signers.len()) → Treasury
+- ProposalDeposit reserved from proposer
+- If threshold = 1, auto-executes
+
+**Costs:**
+- **ProposalFee:** Non-refundable, sent to treasury, dynamically scaled by signer count
+- **ProposalDeposit:** Refundable, locked until cleanup (storage rent + cleanup incentive)
+
+### **3. approve(multisig_address, proposal_hash)**
+
+**Purpose:** Approve proposal, auto-execute if threshold reached
+
+**Pre-conditions:**
+- Caller is signer of multisig
+- Proposal exists and status = Active
+- `current_block ≤ expiry`
+- Caller not in approvals list
+
+**Post-conditions:**
+- Approval added to proposal
+- If `approvals.len() ≥ threshold`: Auto-execute
+  - Status → Executed
+  - Call dispatched as multisig_address
+  - Proposal remains in storage (grace period)
+
+### **4. cancel(multisig_address, proposal_hash)**
+
+**Purpose:** Cancel proposal (proposer only)
+
+**Pre-conditions:**
+- Caller == proposer
+- Proposal exists and status = Active
+
+**Post-conditions:**
+- Status → Cancelled
+- Proposal remains in storage (grace period)
+- Active proposals counter decremented
+
+**Note:** ProposalFee NOT refunded (stays in treasury)
+
+### **5. remove_expired(multisig_address, proposal_hash)**
+
+**Purpose:** Cleanup proposal, return deposit
+
+**Pre-conditions:**
+- Proposal exists
+- For Active: `current_block > expiry`
+- For Executed/Cancelled: Always removable
+
+**Post-conditions:**
+- ProposalDeposit unreserved (→ proposer)
+- Proposal removed from storage
+- If was Active: active proposals counter decremented
+
+**Accessibility:** Anyone can call, deposit always → original proposer
+
+### **6. claim_deposits(multisig_address)**
+
+**Purpose:** Batch cleanup for proposer
+
+**Pre-conditions:**
+- Caller has ≥1 removable proposal as proposer
+
+**Post-conditions:**
+- All eligible proposals removed
+- All deposits returned in single transaction
+
+### **7. dissolve_multisig(multisig_address)**
+
+**Purpose:** Remove multisig, return creation deposit
+
+**Pre-conditions:**
+- No proposals exist (any status)
+- Multisig balance = 0
+- Caller is creator OR any signer
+
+**Post-conditions:**
+- MultisigDeposit unreserved (→ original creator)
+- Multisig removed from storage
+
+---
+
+## Configuration Parameters
+
+| Parameter | Purpose | Trade-offs | Considerations |
+|-----------|---------|------------|----------------|
+| **MaxSigners** | Limits multisig complexity | Higher → more flexible, more computation | Typical use: 3-10, Max reasonable: 50-100 |
+| **MaxActiveProposals** | Prevents proposal flooding | Lower → better spam protection | Should exceed concurrent legitimate proposals |
+| **MaxTotalProposalsInStorage** | Caps total storage per multisig | Higher → more flexible, more storage risk | Recommend: 2× MaxActiveProposals |
+| **MaxCallSize** | Limits proposal storage | Larger → more flexibility, more storage | Should accommodate common call types |
+| **MaxExpiryDuration** | Bounds proposal lifetime | Shorter → faster turnover, may limit use cases | Should exceed typical decision timeframes |
+| **MultisigFee** | Spam prevention, protocol revenue | Higher → better protection, lower adoption | Should be proportional to token value |
+| **MultisigDeposit** | Storage rent | Higher → better protection, higher barrier | Should reflect storage cost over lifetime |
+| **ProposalFee** | Spam prevention, primary revenue | Higher → better protection, limits usage | Balance between revenue and accessibility |
+| **ProposalDeposit** | Storage rent, cleanup incentive | Higher → stronger incentive, more capital locked | Opportunity cost should motivate cleanup |
+| **SignerStepFactor** | Dynamic pricing scaling | Higher → more aggressive scaling | 0.5-2% typical, scales complexity cost |
+
+### Configuration Guidelines
+
+**For High-Value Chains (expensive token):**
+- Lower fees (less barrier to entry)
+- Higher deposits (storage more valuable)
+- Tighter limits (resource protection)
+
+**For Low-Value Chains (cheap token):**
+- Higher fees (maintain spam protection)
+- Lower deposits (accessibility)
+- More generous limits (encourage usage)
+
+**For Enterprise Use:**
+- Higher MaxSigners (complex governance)
+- Higher MaxActiveProposals (active multisigs)
+- Longer MaxExpiryDuration (slow decision-making)
+
+**For Public Use:**
+- Moderate MaxSigners (typical 3-7 signers)
+- Moderate limits (balance flexibility/protection)
+- Shorter MaxExpiryDuration (faster turnover)
+
+---
+
+## Comparison: Quantus vs. Parity Substrate Multisig
+
+| Feature | Quantus | Parity Substrate |
+|---------|---------|------------------|
+| **Call Storage** | Full call on-chain | Hash only (off-chain coordination) |
+| **Execution** | Auto on threshold | Manual execute with full call |
+| **Transparency** | ✅ Full (anyone can inspect) | ⚠️ Hash-only (blind until execute) |
+| **Setup Cost** | Fee + Deposit (non-zero) | 0 (no creation fee) |
+| **Proposal Cost** | Fee + Deposit (fee → treasury) | Deposit only (refundable) |
+| **Storage Cleanup** | Manual with grace period | Automatic on execute |
+| **Deposit Lock** | Until manual cleanup | Immediate return |
+| **Spam Resistance** | 🛡️ Strong (treasury fees + limits) | ⚠️ Moderate (deposit only) |
+| **UX** | Better (full call visible) | Worse (need off-chain coordination) |
+| **Storage Cost** | Higher (full call) | Lower (hash only) |
+| **Multisig Management** | Explicit creation | Stateless (derived on-the-fly) |
+
+**Trade-off Summary:**
+- **Quantus:** Pay for transparency. Higher costs, better visibility, stronger spam protection, requires cleanup
+- **Parity:** Free but blind. Zero cost, hash-only coordination, automatic cleanup, weaker spam protection
+
+**Use Case Recommendations:**
+- **Quantus:** When transparency and audit trail are critical, willing to pay for security
+- **Parity:** When coordination is easy, low-cost priority, temporary operations
+
+---
+
+## High Security Considerations
+
+### **Guardian Compatibility**
+
+**Requirement:** Support for multisig-as-guardian pattern
+
+1. **Guardian Should Be Multisig:**
+   - Pattern: 5-of-7 guardian multisig protecting 3-of-5 operational multisig
+   - Cannot enforce by pallet (social convention)
+
+2. **Whitelisting Strategy:**
+   - Recommend `CallFilter` for high-security multisigs
+   - Whitelist: Balance transfers, multisig ops, scheduled transactions
+
+3. **Scheduled Transaction Safety:**
+   - Integration with Scheduler pallet enables review period
+   - Full call transparency enables pre-execution audit
+
+### **Threat Model**
+
+**Scenario 1: Compromised Signers**
+- **Risk:** Attacker controls threshold-1 signers
+- **Mitigation:** 
+  - High threshold (5-of-7 not 2-of-3)
+  - Social layer monitoring
+  - Cancellation capability
+
+**Scenario 2: Social Engineering**
+- **Risk:** Signers tricked into approving malicious call
+- **Mitigation:**
+  - Full call visibility (not just hash)
+  - External audit tools for decode
+  - Historical analysis via indexers
+
+**Scenario 3: Deposit Lock DOS**
+- **Risk:** Malicious proposer creates then abandons proposals, locking deposits
+- **Mitigation:**
+  - Anyone can cleanup expired proposals
+  - Economic cost to attacker (fees → treasury)
+  - MaxTotalProposalsInStorage prevents unbounded locks
+
+---
+
+## Future Considerations
+
+### **Potential Extensions**
+
+1. **Mutable Multisigs (Optional Mode)**
+   - Allow signer/threshold updates via multisig proposal
+   - Requires lockout prevention mechanisms
+   - Could use proxy pattern for address continuity
+
+2. **Spending Limits & Guards**
+   - Per-proposal value limits
+   - Automatic approval for small transfers
+   - Time-locked withdrawals
+
+3. **Recovery Mechanisms**
+   - Time-delayed recovery by supermajority
+   - Guardian override for lost keys
+   - Social recovery integration
+
+4. **Optimization**
+   - Batch approval (multiple proposals one tx)
+   - Compressed call storage
+   - Off-chain signature aggregation
+
+5. **UI/UX Enhancements**
+   - One-button common operations
+   - Human-readable call decoding
+   - Approval flow templates
+
+---
+
+## Conclusion
+
+### Design Philosophy
+
+The Quantus Multisig pallet optimizes for three objectives:
+
+**1. Security**
+- CEI pattern prevents reentrancy
+- Multi-layer spam protection
+- Full call transparency eliminates blind signing
+
+**2. Economics**
+- Protocol revenue via treasury fees (sustainable funding model)
+- Storage costs mitigated by deposits + hard limits
+- Attack cost >> benefit (economically irrational)
+
+**3. Usability**
+- Auto-execution removes coordination overhead
+- On-chain call storage improves transparency
+- Grace period enables queryability and indexing
+
+### Trade-off Summary
+
+**Quantus chooses:**
+- Transparency over zero-cost
+- Spam protection over accessibility
+- Sustainability over simplicity
+
+**Result:** Pay for transparency and security. Unlike zero-cost stateless approaches, this design internalizes storage costs while providing superior UX and attack resistance through economic incentives. All fees flow to treasury, creating sustainable protocol revenue while deterring spam.
+
+### Implementation Notes
+
+This specification is intentionally parameter-agnostic. Concrete values should be determined based on:
+- Token economics and value
+- Expected usage patterns
+- Storage cost considerations
+- Target user demographics
+- Risk tolerance
+
+See runtime configuration and README for example parameter sets.
