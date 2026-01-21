@@ -1,4 +1,4 @@
-# Quantus Multisig Pallet
+# Quantus Multisig Pallet - Requirements Specification
 
 ## Overview
 
@@ -141,7 +141,7 @@ Purpose: Storage rent and cleanup incentives
 **2. Economic Cleanup Incentive**
 - **Mechanism:** Deposit locked until manual cleanup
 - **Incentive:** Opportunity cost of locked capital
-- **Accessibility:** Anyone can clean expired (deposit → original proposer)
+- **Accessibility:** Any signer can clean expired (deposit → original proposer)
 - **Effect:** Users actively manage storage to recover capital
 - **Alternative (rejected):** Auto-cleanup loses queryability and grace period
 
@@ -232,14 +232,14 @@ fn do_execute() {
 | **propose** | Signers only | `signers.contains(caller)` |
 | **approve** | Signers only | `signers.contains(caller)` |
 | **cancel** | Proposer only | `proposer == caller` |
-| **remove_expired** | Anyone | Proposal expired/executed/cancelled |
+| **remove_expired** | Signers only | `signers.contains(caller)` + proposal expired/executed/cancelled |
 | **claim_deposits** | Proposer only | `proposer == caller` (batch) |
 | **dissolve_multisig** | Creator OR any signer | `is_creator OR is_signer` |
 
 **Security Properties:**
 - Only signers can initiate/approve proposals
 - Only proposer can cancel their own proposal
-- Anyone can cleanup (prevents deposit hostage situations)
+- Any signer can cleanup (prevents deposit hostage if proposer inactive)
 - Execute is automatic (no privilege escalation via timing)
 
 ### **4. Data Integrity Requirements**
@@ -390,6 +390,7 @@ enum ProposalStatus {
 **Purpose:** Cleanup proposal, return deposit
 
 **Pre-conditions:**
+- Caller is a signer of multisig
 - Proposal exists
 - For Active: `current_block > expiry`
 - For Executed/Cancelled: Always removable
@@ -399,7 +400,9 @@ enum ProposalStatus {
 - Proposal removed from storage
 - If was Active: active proposals counter decremented
 
-**Accessibility:** Anyone can call, deposit always → original proposer
+**Permissions:** Only signers can call, but deposit always → original proposer
+
+**Design Note:** Allows signers to help cleanup even if proposer is inactive
 
 ### **6. claim_deposits(multisig_address)**
 
@@ -529,7 +532,7 @@ enum ProposalStatus {
 **Scenario 3: Deposit Lock DOS**
 - **Risk:** Malicious proposer creates then abandons proposals, locking deposits
 - **Mitigation:**
-  - Anyone can cleanup expired proposals
+  - Any signer can cleanup expired proposals (deposit returns to proposer)
   - Economic cost to attacker (fees → treasury)
   - MaxTotalProposalsInStorage prevents unbounded locks
 
@@ -605,4 +608,4 @@ This specification is intentionally parameter-agnostic. Concrete values should b
 - Target user demographics
 - Risk tolerance
 
-See runtime configuration and README for example parameter sets.
+See the runtime configuration and README for example parameter sets.
