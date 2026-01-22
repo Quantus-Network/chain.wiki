@@ -145,7 +145,15 @@ Purpose: Storage rent and cleanup incentives
 - **Effect:** Users actively manage storage to recover capital
 - **Alternative (rejected):** Auto-cleanup loses queryability and grace period
 
-**3. Time-Bounded Locks**
+**3. Per-Signer Proposal Limits (Filibuster Protection)**
+- **Mechanism:** Each signer can have maximum `MaxTotalProposalsInStorage / signers_count` proposals
+- **Purpose:** Prevents single signer from monopolizing proposal queue
+- **Effect:** Fair allocation of storage capacity among all signers
+- **Example:** 5 signers, 20 max total → 4 proposals max per signer
+- **Enforcement:** Checked on proposal creation, tracked per-signer
+- **Trade-off:** Adds complexity but ensures fair access to multisig storage
+
+**4. Time-Bounded Locks**
 - **MaxExpiryDuration:** Maximum proposal lifetime
 - **Purpose:** Prevents infinite-duration deposit locks
 - **Effect:** Forces regular storage turnover
@@ -191,6 +199,7 @@ fn do_execute() {
 | **Economic** | Non-refundable burned fees | Makes spam expensive |
 | **Rate Limiting** | MaxActiveProposals cap | Prevents flooding per multisig |
 | **Storage Caps** | MaxTotalProposalsInStorage limit | Caps total storage per multisig |
+| **Per-Signer Limits** | Fair allocation of proposal quota | Prevents single signer monopolization |
 | **Time Limits** | MaxExpiryDuration bound | Prevents infinite locks |
 | **Dynamic Pricing** | SignerStepFactor scaling | Higher fees for complex multisigs |
 
@@ -216,7 +225,17 @@ fn do_execute() {
 - **Result:** Attack blocked at higher cost threshold
 - **Design Consideration:** Total limit should be 2× active limit minimum
 
-**3. Infinite Lock Attack**
+**3. Filibuster Attack (Single Signer Monopolization)**
+- **Method:** One signer creates maximum proposals to block others from participating
+- **Cost:** `ProposalFee × per_signer_limit` → Burned
+- **Defense Layers:**
+  - Per-Signer Limit: Each signer capped at `MaxTotalProposalsInStorage / signers_count`
+  - Economic: Still requires paying fees for each proposal
+  - Fair Allocation: Other signers retain their quota
+- **Result:** Attack blocked at individual level, other signers unaffected
+- **Design Consideration:** Floor division ensures at least 1 proposal per signer
+
+**4. Infinite Lock Attack**
 - **Method:** Set expiry far in future to lock deposits indefinitely
 - **Defense:** MaxExpiryDuration validation rejects far-future expiry
 - **Effect:** Deposits cannot be locked beyond reasonable timeframe
@@ -276,14 +295,15 @@ fn do_execute() {
 ### **MultisigData Requirements**
 ```rust
 struct MultisigData {
-    signers: BoundedVec<AccountId>,           // Sorted, immutable
-    threshold: u32,                            // Immutable, 1 ≤ threshold ≤ signers.len()
-    nonce: u64,                                // Unique ID for address derivation
-    proposal_nonce: u32,                       // Counter for unique proposal hashes
-    creator: AccountId,                        // Deposit recipient
-    deposit: Balance,                          // Locked MultisigDeposit amount
-    last_activity: BlockNumber,                // For activity tracking
-    active_proposals: u32,                     // For MaxActiveProposals enforcement
+    signers: BoundedVec<AccountId>,                        // Sorted, immutable
+    threshold: u32,                                         // Immutable, 1 ≤ threshold ≤ signers.len()
+    nonce: u64,                                             // Unique ID for address derivation
+    proposal_nonce: u32,                                    // Counter for unique proposal hashes
+    creator: AccountId,                                     // Deposit recipient
+    deposit: Balance,                                       // Locked MultisigDeposit amount
+    last_activity: BlockNumber,                             // For activity tracking
+    active_proposals: u32,                                  // For MaxActiveProposals enforcement
+    proposals_per_signer: BoundedBTreeMap<AccountId, u32>,  // Per-signer proposal count (filibuster protection)
 }
 ```
 
@@ -338,6 +358,7 @@ enum ProposalStatus {
 - Caller is signer of multisig
 - `active_proposals < MaxActiveProposals`
 - `total_proposals < MaxTotalProposalsInStorage`
+- `caller_proposals < MaxTotalProposalsInStorage / signers_count` (per-signer limit)
 - `call.len() ≤ MaxCallSize`
 - `current_block < expiry ≤ current_block + MaxExpiryDuration`
 - Caller balance ≥ ProposalFee(signers.len()) + ProposalDeposit
