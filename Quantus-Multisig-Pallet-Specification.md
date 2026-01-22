@@ -23,13 +23,13 @@ The Quantus Multisig pallet provides secure multi-signature wallet functionality
 
 ### 3. Economic Security Model
 
-#### **Non-refundable Fees (Sent to Treasury)**
-Purpose: Spam prevention and protocol revenue
+#### **Non-refundable Fees (Burned)**
+Purpose: Spam prevention and deflationary pressure
 
 | Fee | Purpose | Charged On | Destination |
 |-----|---------|------------|-------------|
-| **MultisigFee** | Barrier to entry, spam prevention | Multisig creation | Treasury |
-| **ProposalFee** | Spam prevention, dynamic pricing | Proposal creation | Treasury |
+| **MultisigFee** | Barrier to entry, spam prevention | Multisig creation | Burned |
+| **ProposalFee** | Spam prevention, dynamic pricing | Proposal creation | Burned |
 
 **Design Requirements:**
 
@@ -49,11 +49,11 @@ Purpose: Spam prevention and protocol revenue
   - Flat fee → Simpler, but doesn't account for complexity
 - **Considerations:** Step factor determines how aggressively fees scale with multisig size
 
-**Why Treasury (not burn)?**
-- Provides sustainable protocol revenue
-- Funds available for governance spending
-- Spam attacks directly fund protocol development
-- Better alignment with long-term sustainability
+**Why Burned (not treasury)?**
+- Creates deflationary pressure on token supply
+- Simpler implementation (no treasury account dependency)
+- Spam attacks reduce circulating supply
+- Lower transaction costs (withdraw vs transfer)
 
 #### **Refundable Deposits (Locked)**
 Purpose: Storage rent and cleanup incentives
@@ -89,31 +89,31 @@ Purpose: Storage rent and cleanup incentives
 
 ## Protocol Economics
 
-### **Revenue Model**
+### **Deflationary Model**
 
-**1. Multisig Creation Revenue**
+**1. Multisig Creation Burn**
 - **Source:** MultisigFee × creation rate
-- **Sustainability:** One-time fee per multisig provides baseline revenue
+- **Effect:** Reduces circulating supply with each multisig created
 - **Considerations:** 
   - Fee should not discourage legitimate use
-  - Higher adoption → more revenue
-  - Balance between accessibility and protocol sustainability
+  - Higher adoption → greater deflationary pressure
+  - Balance between accessibility and spam protection
 
-**2. Proposal Fee Revenue**
+**2. Proposal Fee Burn**
 - **Source:** ProposalFee × proposal rate
-- **Scaling:** Dynamic pricing increases revenue from complex multisigs
-- **Sustainability:** Recurring revenue from active multisig usage
+- **Scaling:** Dynamic pricing burns more from complex multisigs
+- **Effect:** Recurring supply reduction from active multisig usage
 - **Considerations:**
-  - Primary revenue stream (proposals >> multisig creation)
+  - Primary deflationary mechanism (proposals >> multisig creation)
   - Fee level affects multisig usage patterns
-  - Higher fees → fewer but more valuable proposals
+  - Higher fees → fewer proposals but more supply reduction
 
-**3. Spam Attack Monetization**
-- **Mechanism:** Attackers pay fees with no refund
-- **Effect:** DOS attacks directly fund protocol
+**3. Spam Attack Deflation**
+- **Mechanism:** Attackers pay fees that are burned
+- **Effect:** DOS attacks reduce circulating supply
 - **Economic Deterrent:** Attack cost must exceed attack benefit
-- **Calculation:** `Attack Cost = Fee × Spam Count` (all → Treasury)
-- **Design Goal:** Make spam economically irrational while monetizing attempts
+- **Calculation:** `Attack Cost = Fee × Spam Count` (all burned)
+- **Design Goal:** Make spam economically irrational while reducing supply
 
 ### **Cost Mitigation**
 
@@ -188,7 +188,7 @@ fn do_execute() {
 
 | Layer | Mechanism | Protection |
 |-------|-----------|------------|
-| **Economic** | Non-refundable treasury fees | Makes spam expensive |
+| **Economic** | Non-refundable burned fees | Makes spam expensive |
 | **Rate Limiting** | MaxActiveProposals cap | Prevents flooding per multisig |
 | **Storage Caps** | MaxTotalProposalsInStorage limit | Caps total storage per multisig |
 | **Time Limits** | MaxExpiryDuration bound | Prevents infinite locks |
@@ -198,17 +198,17 @@ fn do_execute() {
 
 **1. DOS Attack (Flood Active Proposals)**
 - **Method:** Attacker creates maximum active proposals to block legitimate users
-- **Cost:** `ProposalFee × MaxActiveProposals` → Treasury
+- **Cost:** `ProposalFee × MaxActiveProposals` → Burned
 - **Defense Layers:**
   - Economic: High aggregate cost
   - Rate Limit: MaxActiveProposals cap
   - Time-bound: Proposals expire, freeing slots
-- **Result:** Attack blocked + protocol gains revenue
+- **Result:** Attack blocked + supply reduced
 - **Design Requirement:** `Attack Cost >> Attack Benefit`
 
 **2. Storage Bloat Attack (Bypass Active Limit)**
 - **Method:** Create proposals, execute immediately, repeat to fill total storage
-- **Cost:** `ProposalFee × MaxTotalProposalsInStorage` → Treasury
+- **Cost:** `ProposalFee × MaxTotalProposalsInStorage` → Burned
 - **Defense Layers:**
   - Economic: Very high aggregate cost (2× active limit)
   - Hard Cap: MaxTotalProposalsInStorage enforced
@@ -322,12 +322,12 @@ enum ProposalStatus {
 
 **Post-conditions:**
 - Multisig stored at deterministic address
-- MultisigFee → Treasury
+- MultisigFee → Burned
 - MultisigDeposit reserved from creator
 - Global nonce incremented
 
 **Costs:**
-- **MultisigFee:** Non-refundable, sent to treasury (spam prevention)
+- **MultisigFee:** Non-refundable, burned (spam prevention)
 - **MultisigDeposit:** Refundable, locked until dissolution (storage rent)
 
 ### **2. propose(multisig_address, call, expiry)**
@@ -345,12 +345,12 @@ enum ProposalStatus {
 **Post-conditions:**
 - Proposal created with status = Active
 - Proposer auto-added as first approver
-- ProposalFee(signers.len()) → Treasury
+- ProposalFee(signers.len()) → Burned
 - ProposalDeposit reserved from proposer
 - If threshold = 1, auto-executes
 
 **Costs:**
-- **ProposalFee:** Non-refundable, sent to treasury, dynamically scaled by signer count
+- **ProposalFee:** Non-refundable, burned, dynamically scaled by signer count
 - **ProposalDeposit:** Refundable, locked until cleanup (storage rent + cleanup incentive)
 
 ### **3. approve(multisig_address, proposal_hash)**
@@ -383,7 +383,7 @@ enum ProposalStatus {
 - Proposal remains in storage (grace period)
 - Active proposals counter decremented
 
-**Note:** ProposalFee NOT refunded (stays in treasury)
+**Note:** ProposalFee NOT refunded (already burned)
 
 ### **5. remove_expired(multisig_address, proposal_hash)**
 
@@ -477,10 +477,10 @@ enum ProposalStatus {
 | **Execution** | Auto on threshold | Manual execute with full call |
 | **Transparency** | ✅ Full (anyone can inspect) | ⚠️ Hash-only (blind until execute) |
 | **Setup Cost** | Fee + Deposit (non-zero) | 0 (no creation fee) |
-| **Proposal Cost** | Fee + Deposit (fee → treasury) | Deposit only (refundable) |
+| **Proposal Cost** | Fee + Deposit (fee → burned) | Deposit only (refundable) |
 | **Storage Cleanup** | Manual with grace period | Automatic on execute |
 | **Deposit Lock** | Until manual cleanup | Immediate return |
-| **Spam Resistance** | 🛡️ Strong (treasury fees + limits) | ⚠️ Moderate (deposit only) |
+| **Spam Resistance** | 🛡️ Strong (burned fees + limits) | ⚠️ Moderate (deposit only) |
 | **UX** | Better (full call visible) | Worse (need off-chain coordination) |
 | **Storage Cost** | Higher (full call) | Lower (hash only) |
 | **Multisig Management** | Explicit creation | Stateless (derived on-the-fly) |
@@ -533,7 +533,7 @@ enum ProposalStatus {
 - **Risk:** Malicious proposer creates then abandons proposals, locking deposits
 - **Mitigation:**
   - Any signer can cleanup expired proposals (deposit returns to proposer)
-  - Economic cost to attacker (fees → treasury)
+  - Economic cost to attacker (fees burned)
   - MaxTotalProposalsInStorage prevents unbounded locks
 
 ---
@@ -581,7 +581,7 @@ The Quantus Multisig pallet optimizes for three objectives:
 - Full call transparency eliminates blind signing
 
 **2. Economics**
-- Protocol revenue via treasury fees (sustainable funding model)
+- Deflationary pressure via burned fees (reduces circulating supply)
 - Storage costs mitigated by deposits + hard limits
 - Attack cost >> benefit (economically irrational)
 
@@ -595,9 +595,9 @@ The Quantus Multisig pallet optimizes for three objectives:
 **Quantus chooses:**
 - Transparency over zero-cost
 - Spam protection over accessibility
-- Sustainability over simplicity
+- Deflationary design over complexity
 
-**Result:** Pay for transparency and security. Unlike zero-cost stateless approaches, this design internalizes storage costs while providing superior UX and attack resistance through economic incentives. All fees flow to treasury, creating sustainable protocol revenue while deterring spam.
+**Result:** Pay for transparency and security. Unlike zero-cost stateless approaches, this design internalizes storage costs while providing superior UX and attack resistance through economic incentives. All fees are burned, creating deflationary pressure while deterring spam.
 
 ### Implementation Notes
 
