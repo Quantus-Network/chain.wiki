@@ -2,7 +2,7 @@
 
 ## Overview
 
-The Quantus Multisig pallet provides secure multi-signature wallet functionality with built-in economic incentives, spam prevention, and storage management. Unlike stateless approaches (e.g., Parity Substrate multisig), this implementation stores full transaction data on-chain for transparency while enforcing cleanup through economic mechanisms.
+The Quantus Multisig pallet provides secure multi-signature wallet functionality with built-in economic incentives and storage management. Unlike stateless approaches (e.g., Parity Substrate multisig), this implementation stores full transaction data on-chain for transparency while enforcing cleanup through economic mechanisms.
 
 ---
 
@@ -61,7 +61,7 @@ Purpose: Storage rent and cleanup incentives
 | Deposit | Purpose | Returned When |
 |---------|---------|---------------|
 | **MultisigDeposit** | Storage rent, prevents multisig spam | Multisig dissolved |
-| **ProposalDeposit** | Storage rent, cleanup incentive | Proposal removed |
+| **ProposalDeposit** | Storage rent | Auto-returned (Executed/Cancelled) or manually removed (Expired) |
 
 **Design Requirements:**
 
@@ -74,16 +74,21 @@ Purpose: Storage rent and cleanup incentives
 - **Considerations:** Should reflect cost of storage over expected multisig lifetime
 
 **ProposalDeposit:**
-- **Purpose:** Compensates for temporary storage, enforces manual cleanup
-- **Lock Duration:** Until proposal manually removed (executed/cancelled/expired + cleanup)
-- **Why not auto-return?** Grace period enables:
-  - On-chain queryability for explorers
-  - Indexer processing time
-  - Audit trail availability
+- **Purpose:** Compensates for temporary storage
+- **Immediate Auto-Return:**
+  - **Executed:** Deposit returned immediately when threshold reached
+  - **Cancelled:** Deposit returned immediately when proposer cancels
+- **Auto-Cleanup (Active Multisigs):**
+  - **Expired proposals:** Automatically removed when next proposal created
+  - Deposits returned to **original proposers** (not to propose caller)
+  - Zero manual intervention needed for active multisigs
+- **Manual Cleanup (Inactive Multisigs):**
+  - If multisig becomes inactive, expired proposals remain until manual cleanup
+  - Any signer can trigger cleanup (deposit → original proposer)
 - **Trade-offs:**
-  - Auto-return (like Parity) → Better UX, no queryability, no cleanup incentive
-  - Manual cleanup (Quantus) → Locked capital incentivizes cleanup, enables grace period
-- **Considerations:** Opportunity cost of locked capital drives active storage management
+  - Immediate return for executed/cancelled → Better UX
+  - Auto-cleanup for expired → Zero overhead during normal usage
+  - Grace period for expired → Enables queryability and indexing
 
 ---
 
@@ -138,12 +143,15 @@ Purpose: Storage rent and cleanup incentives
 - **MaxCallSize:** Caps individual proposal storage
   - Trade-off: Larger → more flexibility, more storage per proposal
 
-**2. Economic Cleanup Incentive**
-- **Mechanism:** Deposit locked until manual cleanup
-- **Incentive:** Opportunity cost of locked capital
-- **Accessibility:** Any signer can clean expired (deposit → original proposer)
-- **Effect:** Users actively manage storage to recover capital
-- **Alternative (rejected):** Auto-cleanup loses queryability and grace period
+**2. Auto-Cleanup with Economic Incentive**
+- **Primary (Active Multisigs):** Auto-cleanup on next `propose()` cleans ALL expired proposals
+  - Deposits automatically returned to original proposers
+  - Zero overhead for users (happens naturally during normal usage)
+- **Secondary (Inactive Multisigs):** Manual cleanup (`remove_expired`, `claim_deposits`)
+  - Any signer can trigger cleanup (deposit → original proposer)
+  - Economic incentive: Opportunity cost of locked capital motivates cleanup
+- **Effect:** Active multisigs naturally self-clean; inactive ones require manual intervention
+- **Grace Period:** Expired proposals remain queryable until cleaned (good for indexers/audits)
 
 **3. Per-Signer Proposal Limits (Filibuster Protection)**
 - **Mechanism:** Each signer can have maximum `MaxTotalProposalsInStorage / signers_count` proposals
@@ -192,20 +200,46 @@ fn do_execute() {
 
 ### **2. Spam Prevention**
 
-**Requirement:** Multi-layered defense against proposal spam
+**Requirement:** Multi-layered defense against multisig and proposal spam
+
+**Multisig Creation Protection:**
 
 | Layer | Mechanism | Protection |
 |-------|-----------|------------|
-| **Economic** | Non-refundable burned fees | Makes spam expensive |
+| **Economic** | MultisigFee (burned) | Makes multisig spam expensive |
+| **Storage Cost** | MultisigDeposit (locked) | Locks capital until cleanup |
+| **Complexity Limit** | MaxSigners cap | Limits computational and storage cost per multisig |
+
+**Proposal Spam Protection:**
+
+| Layer | Mechanism | Protection |
+|-------|-----------|------------|
+| **Economic** | ProposalFee (burned) | Makes proposal spam expensive |
+| **Storage Cost** | ProposalDeposit (locked) | Locks capital until cleanup |
 | **Rate Limiting** | MaxActiveProposals cap | Prevents flooding per multisig |
 | **Storage Caps** | MaxTotalProposalsInStorage limit | Caps total storage per multisig |
 | **Per-Signer Limits** | Fair allocation of proposal quota | Prevents single signer monopolization |
 | **Time Limits** | MaxExpiryDuration bound | Prevents infinite locks |
 | **Dynamic Pricing** | SignerStepFactor scaling | Higher fees for complex multisigs |
+| **Size Limits** | MaxCallSize cap | Prevents storage bloat per proposal |
 
 **Attack Scenarios:**
 
-**1. DOS Attack (Flood Active Proposals)**
+**Multisig-Level Attacks:**
+
+**1. Multisig Spam Attack**
+- **Method:** Attacker creates many multisigs to bloat chain storage
+- **Cost:** `(MultisigFee + MultisigDeposit) × multisig_count`
+- **Defense Layers:**
+  - Economic: MultisigFee burned immediately (permanent cost)
+  - Storage Cost: MultisigDeposit locked (opportunity cost)
+  - Complexity Limit: MaxSigners caps per-multisig storage
+- **Result:** High aggregate cost deters spam
+- **Design Requirement:** `MultisigFee × spam_count >> attack benefit`
+
+**Proposal-Level Attacks:**
+
+**2. DOS Attack (Flood Active Proposals)**
 - **Method:** Attacker creates maximum active proposals to block legitimate users
 - **Cost:** `ProposalFee × MaxActiveProposals` → Burned
 - **Defense Layers:**
@@ -215,7 +249,7 @@ fn do_execute() {
 - **Result:** Attack blocked + supply reduced
 - **Design Requirement:** `Attack Cost >> Attack Benefit`
 
-**2. Storage Bloat Attack (Bypass Active Limit)**
+**3. Storage Bloat Attack (Bypass Active Limit)**
 - **Method:** Create proposals, execute immediately, repeat to fill total storage
 - **Cost:** `ProposalFee × MaxTotalProposalsInStorage` → Burned
 - **Defense Layers:**
@@ -225,7 +259,7 @@ fn do_execute() {
 - **Result:** Attack blocked at higher cost threshold
 - **Design Consideration:** Total limit should be 2× active limit minimum
 
-**3. Filibuster Attack (Single Signer Monopolization)**
+**4. Filibuster Attack (Single Signer Monopolization)**
 - **Method:** One signer creates maximum proposals to block others from participating
 - **Cost:** `ProposalFee × per_signer_limit` → Burned
 - **Defense Layers:**
@@ -235,7 +269,7 @@ fn do_execute() {
 - **Result:** Attack blocked at individual level, other signers unaffected
 - **Design Consideration:** Floor division ensures at least 1 proposal per signer
 
-**4. Infinite Lock Attack**
+**5. Infinite Lock Attack**
 - **Method:** Set expiry far in future to lock deposits indefinitely
 - **Defense:** MaxExpiryDuration validation rejects far-future expiry
 - **Effect:** Deposits cannot be locked beyond reasonable timeframe
@@ -248,18 +282,25 @@ fn do_execute() {
 | Action | Authorized Actors | Verification Method |
 |--------|------------------|---------------------|
 | **create_multisig** | Anyone (pays fees) | N/A |
-| **propose** | Signers only | `signers.contains(caller)` |
+| **propose** | Signers only | `signers.contains(caller)` + **auto-cleanup** of all expired proposals |
 | **approve** | Signers only | `signers.contains(caller)` |
 | **cancel** | Proposer only | `proposer == caller` |
-| **remove_expired** | Signers only | `signers.contains(caller)` + proposal expired/executed/cancelled |
-| **claim_deposits** | Proposer only | `proposer == caller` (batch) |
+| **remove_expired** | Signers only (inactive multisigs) | `signers.contains(caller)` + proposal expired |
+| **claim_deposits** | Proposer only (inactive multisigs) | `proposer == caller` (batch) |
 | **dissolve_multisig** | Creator OR any signer | `is_creator OR is_signer` |
+
+**Auto-Cleanup Mechanism (Primary):**
+- **`propose()` automatically removes ALL expired proposals** before creating new one
+- **Deposits returned to original proposers** (not to caller of propose)
+- This is the **primary cleanup path** for active multisigs
+- Manual cleanup (`remove_expired`, `claim_deposits`) only needed for **inactive** multisigs
 
 **Security Properties:**
 - Only signers can initiate/approve proposals
 - Only proposer can cancel their own proposal
 - Any signer can cleanup (prevents deposit hostage if proposer inactive)
 - Execute is automatic (no privilege escalation via timing)
+- Expired proposals auto-cleaned on next activity (deposit returned to original proposer)
 
 ### **4. Data Integrity Requirements**
 
@@ -271,7 +312,7 @@ fn do_execute() {
 
 **Uniqueness Guarantees:**
 - Global nonce ensures unique multisig addresses
-- Proposal nonce ensures unique proposal hashes
+- Proposal nonce provides unique proposal IDs (simple u32, not hash)
 - Sorted signers ensure deterministic address generation
 
 ### **5. Transparency Requirements**
@@ -314,15 +355,21 @@ struct ProposalData {
     call: BoundedVec<u8>,                      // Full encoded call (transparent)
     expiry: BlockNumber,                       // current_block < expiry ≤ current_block + MaxExpiryDuration
     approvals: BoundedVec<AccountId>,          // Sorted, append-only
-    deposit: Balance,                          // Locked ProposalDeposit amount
-    status: ProposalStatus,                    // Active/Executed/Cancelled
+    deposit: Balance,                          // ProposalDeposit amount (returned immediately or on cleanup)
+    status: ProposalStatus,                    // Active only (Executed/Cancelled removed immediately)
 }
 
 enum ProposalStatus {
     Active,      // Awaiting approvals
-    Executed,    // Threshold reached, call dispatched
-    Cancelled,   // Proposer cancelled
+    Executed,    // (Not stored - removed immediately after execution)
+    Cancelled,   // (Not stored - removed immediately after cancellation)
 }
+
+**Storage Behavior:**
+- Only **Active** proposals exist in storage
+- **Executed** proposals: Removed immediately, deposit returned, event emitted
+- **Cancelled** proposals: Removed immediately, deposit returned, event emitted
+- **Expired** proposals: Remain in storage until manually removed or auto-cleaned
 ```
 
 ---
@@ -354,10 +401,19 @@ enum ProposalStatus {
 
 **Purpose:** Create proposal for multisig execution
 
+**🔄 Auto-Cleanup (Primary):**
+Before creating new proposal, **ALL expired proposals are automatically removed:**
+- Applies to **ALL** expired proposals (not just caller's)
+- **Deposits returned to original proposers** (not to propose caller)
+- Counters decremented (active_proposals, proposals_per_signer)
+- Cleanup events emitted (ProposalRemoved for each cleaned proposal)
+- This is the **primary cleanup mechanism** for active multisigs
+- Manual cleanup only needed when multisig becomes inactive
+
 **Pre-conditions:**
 - Caller is signer of multisig
-- `active_proposals < MaxActiveProposals`
-- `total_proposals < MaxTotalProposalsInStorage`
+- `active_proposals < MaxActiveProposals` (checked AFTER auto-cleanup)
+- `total_proposals < MaxTotalProposalsInStorage` (checked AFTER auto-cleanup)
 - `caller_proposals < MaxTotalProposalsInStorage / signers_count` (per-signer limit)
 - `call.len() ≤ MaxCallSize`
 - `current_block < expiry ≤ current_block + MaxExpiryDuration`
@@ -368,73 +424,94 @@ enum ProposalStatus {
 - Proposer auto-added as first approver
 - ProposalFee(signers.len()) → Burned
 - ProposalDeposit reserved from proposer
-- If threshold = 1, auto-executes
+- If threshold = 1, auto-executes and immediately removes proposal
 
 **Costs:**
 - **ProposalFee:** Non-refundable, burned, dynamically scaled by signer count
 - **ProposalDeposit:** Refundable, locked until cleanup (storage rent + cleanup incentive)
 
-### **3. approve(multisig_address, proposal_hash)**
+### **3. approve(multisig_address, proposal_id)**
 
 **Purpose:** Approve proposal, auto-execute if threshold reached
 
 **Pre-conditions:**
 - Caller is signer of multisig
-- Proposal exists and status = Active
+- Proposal exists (by ID) and status = Active
 - `current_block ≤ expiry`
 - Caller not in approvals list
 
 **Post-conditions:**
 - Approval added to proposal
 - If `approvals.len() ≥ threshold`: Auto-execute
-  - Status → Executed
   - Call dispatched as multisig_address
-  - Proposal remains in storage (grace period)
+  - Proposal **immediately removed** from storage
+  - Deposit **immediately returned** to proposer
+  - Event emitted with execution result
 
-### **4. cancel(multisig_address, proposal_hash)**
+### **4. cancel(multisig_address, proposal_id)**
 
 **Purpose:** Cancel proposal (proposer only)
 
 **Pre-conditions:**
 - Caller == proposer
-- Proposal exists and status = Active
+- Proposal exists (by ID) and status = Active
 
 **Post-conditions:**
-- Status → Cancelled
-- Proposal remains in storage (grace period)
+- Proposal **immediately removed** from storage
+- Deposit **immediately returned** to proposer
 - Active proposals counter decremented
+- Per-signer counter decremented
 
 **Note:** ProposalFee NOT refunded (already burned)
 
-### **5. remove_expired(multisig_address, proposal_hash)**
+### **5. remove_expired(multisig_address, proposal_id)**
 
-**Purpose:** Cleanup proposal, return deposit
+**Purpose:** Manually cleanup expired proposal (for inactive multisigs)
+
+**ℹ️ Auto-Cleanup:** In active multisigs, `propose()` automatically cleans ALL expired proposals before creating new one (deposits returned to original proposers). This function is only needed when multisig becomes inactive.
+
+**When Needed:**
+- Multisig becomes **inactive** (no new proposals created → no auto-cleanup)
+- Want to recover deposit immediately without waiting for next proposal
+- Cleanup for abandoned multisigs
 
 **Pre-conditions:**
 - Caller is a signer of multisig
-- Proposal exists
-- For Active: `current_block > expiry`
-- For Executed/Cancelled: Always removable
+- Proposal exists (by ID) and status = Active
+- `current_block > expiry`
+
+**Note:** Executed/Cancelled proposals are automatically removed, so this only applies to Active+Expired
 
 **Post-conditions:**
-- ProposalDeposit unreserved (→ proposer)
+- ProposalDeposit unreserved (→ original proposer)
 - Proposal removed from storage
-- If was Active: active proposals counter decremented
+- Active proposals counter decremented
+- Per-signer counter decremented
 
-**Permissions:** Only signers can call, but deposit always → original proposer
-
-**Design Note:** Allows signers to help cleanup even if proposer is inactive
+**Permissions:** Only signers can call, but deposit always → original proposer (allows cleanup even if proposer inactive)
 
 ### **6. claim_deposits(multisig_address)**
 
-**Purpose:** Batch cleanup for proposer
+**Purpose:** Batch cleanup of expired proposals (for inactive multisigs)
+
+**ℹ️ Auto-Cleanup:** In active multisigs, `propose()` automatically cleans ALL expired proposals (deposits returned to original proposers). This function is only needed when multisig becomes inactive.
+
+**When Needed:**
+- Multisig becomes **inactive** (no new proposals → no auto-cleanup)
+- Proposer wants to batch-recover deposits from multiple expired proposals
+- More gas-efficient than multiple `remove_expired()` calls
 
 **Pre-conditions:**
-- Caller has ≥1 removable proposal as proposer
+- Caller has ≥1 expired Active proposal as proposer
+
+**Note:** Only removes Active+Expired proposals (Executed/Cancelled already auto-removed)
 
 **Post-conditions:**
-- All eligible proposals removed
+- All caller's eligible expired proposals removed
 - All deposits returned in single transaction
+- Counters decremented
+
+**Limitation:** Only cleans proposer's own proposals (unlike `propose()` auto-cleanup which cleans ALL)
 
 ### **7. dissolve_multisig(multisig_address)**
 
@@ -495,19 +572,20 @@ enum ProposalStatus {
 | Feature | Quantus | Parity Substrate |
 |---------|---------|------------------|
 | **Call Storage** | Full call on-chain | Hash only (off-chain coordination) |
+| **Proposal ID** | Simple nonce (4 bytes, u32) | Hash (32 bytes, Blake2_256) |
 | **Execution** | Auto on threshold | Manual execute with full call |
 | **Transparency** | ✅ Full (anyone can inspect) | ⚠️ Hash-only (blind until execute) |
 | **Setup Cost** | Fee + Deposit (non-zero) | 0 (no creation fee) |
 | **Proposal Cost** | Fee + Deposit (fee → burned) | Deposit only (refundable) |
-| **Storage Cleanup** | Manual with grace period | Automatic on execute |
-| **Deposit Lock** | Until manual cleanup | Immediate return |
+| **Storage Cleanup** | Auto on execute/cancel/propose (cleans all expired) | Automatic on execute |
+| **Deposit Return** | Immediate (exec/cancel), expired cleaned on next propose, active remain locked | Immediate return |
 | **Spam Resistance** | 🛡️ Strong (burned fees + limits) | ⚠️ Moderate (deposit only) |
-| **UX** | Better (full call visible) | Worse (need off-chain coordination) |
-| **Storage Cost** | Higher (full call) | Lower (hash only) |
+| **UX** | Better (full call visible, simple IDs) | Worse (need off-chain coordination) |
+| **Storage Cost** | Efficient (full call + 4-byte ID) | Lower (hash only but 32-byte ID) |
 | **Multisig Management** | Explicit creation | Stateless (derived on-the-fly) |
 
 **Trade-off Summary:**
-- **Quantus:** Pay for transparency. Higher costs, better visibility, stronger spam protection, requires cleanup
+- **Quantus:** Pay for transparency. Higher costs, better visibility, stronger spam protection, auto-cleanup for active multisigs
 - **Parity:** Free but blind. Zero cost, hash-only coordination, automatic cleanup, weaker spam protection
 
 **Use Case Recommendations:**
@@ -526,11 +604,7 @@ enum ProposalStatus {
    - Pattern: 5-of-7 guardian multisig protecting 3-of-5 operational multisig
    - Cannot enforce by pallet (social convention)
 
-2. **Whitelisting Strategy:**
-   - Recommend `CallFilter` for high-security multisigs
-   - Whitelist: Balance transfers, multisig ops, scheduled transactions
-
-3. **Scheduled Transaction Safety:**
+2. **Scheduled Transaction Safety:**
    - Integration with Scheduler pallet enables review period
    - Full call transparency enables pre-execution audit
 
@@ -608,6 +682,7 @@ The Quantus Multisig pallet optimizes for three objectives:
 
 **3. Usability**
 - Auto-execution removes coordination overhead
+- Auto-cleanup of expired proposals (happens on next propose)
 - On-chain call storage improves transparency
 - Grace period enables queryability and indexing
 
