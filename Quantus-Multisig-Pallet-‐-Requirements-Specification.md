@@ -1,5 +1,3 @@
-# Quantus Multisig Pallet - Requirements Specification
-
 ## Overview
 
 The Quantus Multisig pallet provides secure multi-signature wallet functionality with built-in economic incentives and storage management. Unlike stateless approaches (e.g., Parity Substrate multisig), this implementation stores full transaction data on-chain for transparency while enforcing cleanup through economic mechanisms.
