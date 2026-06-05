@@ -23,6 +23,8 @@ Once migration is needed
 
 ## Without Migration Pallet
 
-If the old crypo has not actually been broken yet, this system is not needed. New cryptography can just be rolled out and wallets can migrate without the ZK proof system
+If the old crypo has not actually been broken yet, this system is not needed. New cryptography can just be rolled out and wallets can migrate without the ZK proof system. Users can send funds from their old accounts to their new accounts. Wallets can make this very simple / semi automated. 
 
-But the ZK proof system is helpful should cryptography suddenly break
+In this case though the old cryptography is not turned off, so users who are late will have their funds compromised
+
+The ZK proof system is a perfect agile crypto solution
